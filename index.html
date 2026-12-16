@@ -10,65 +10,134 @@
 
 <body>
     <main>
-        <section id="setup" class="setup-section">
+        <!-- ================= SETUP ================= -->
+        <section id="setup">
             <h1>📊 EV Math Trainer</h1>
+            <p class="sub">Is this game worth playing? Work out the expected value (EV) step by step, with fresh numbers every time.</p>
+            <p id="progressTop" class="progress-top"></p>
 
-            <label for="playerName">Enter your name (optional):</label>
-            <input type="text" id="playerName" placeholder="Your name..." />
-
-            <h3>Select Difficulty:</h3>
-            <div class="difficulty-select">
-                <button class="difficulty-button" id="easyBtn" onclick="selectDifficulty('easy')">Easy</button>
-                <button class="difficulty-button" id="mediumBtn" onclick="selectDifficulty('medium')">Medium</button>
-                <button class="difficulty-button" id="hardBtn" onclick="selectDifficulty('hard')">Hard</button>
+            <h3>1 · Difficulty</h3>
+            <div class="seg" id="diffs">
+                <button class="diff-btn" data-diff="easy">Easy <small>1 outcome, free</small></button>
+                <button class="diff-btn" data-diff="medium">Medium <small>2–3 outcomes + cost</small></button>
+                <button class="diff-btn" data-diff="hard">Hard <small>messy %, losses, averages</small></button>
             </div>
 
-            <h3>Select Number of Rounds:</h3>
-            <select id="roundCount">
-                <option value="5">5 Rounds</option>
-                <option value="10" selected>10 Rounds</option>
-                <option value="20">20 Rounds</option>
-            </select>
+            <h3>2 · Scenario types <button class="link" id="allCats">all</button> · <button class="link" id="noCats">none</button></h3>
+            <div id="cats" class="chips"></div>
+            <p id="poolInfo" class="muted"></p>
 
-            <button id="startBtn" onclick="startGame()" disabled>▶️ Start Game</button>
+            <div class="row">
+                <div>
+                    <h3>3 · Rounds</h3>
+                    <select id="rounds">
+                        <option value="5">5 rounds</option>
+                        <option value="10">10 rounds</option>
+                        <option value="20">20 rounds</option>
+                        <option value="30">30 rounds</option>
+                        <option value="0">Endless</option>
+                    </select>
+                </div>
+                <div>
+                    <h3>4 · Hints</h3>
+                    <div class="seg" id="hintModes">
+                        <button data-mode="full">Always show</button>
+                        <button data-mode="step">One step at a time</button>
+                        <button data-mode="after">After I answer</button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="startBtn" class="primary big" disabled>▶ Start</button>
+
+            <div id="progress" class="progress-box">
+                <h3>📈 Your progress</h3>
+                <div class="how-score">
+                    <b>How scoring works</b> (each scenario type, last 5–8 tries)
+                    <ul>
+                        <li>✅ <b>Right first try</b> earns points · ❌ wrong = 0</li>
+                        <li>📶 <b>Harder levels</b> are worth more (Easy-only tops out at 55%)</li>
+                        <li>⏱ <b>Speed:</b> full points under Easy 15s · Medium 30s · Hard 50s, less when slower</li>
+                        <li>🏆 <b>Mastered</b> = 80%+ skill and your last 3 right</li>
+                    </ul>
+                </div>
+                <div id="progressBody"></div>
+                <p class="muted small-print">History bars: taller = harder level, dark green = right but slow.
+                    Progress is saved in this browser until you reset it (or clear site data / use a private window).</p>
+                <button id="resetBtn" class="danger small">↺ Reset progress</button>
+            </div>
         </section>
 
-        <section id="gameContainer" class="game-section" style="display: none;">
+        <!-- ================= GAME ================= -->
+        <section id="game" hidden>
             <div class="top-bar">
-                <span id="scoreDisplay">Score: 0</span>
-                <span id="roundDisplay">Round: 1</span>
-                <button id="muteBtn" onclick="toggleSound()">🔊 Sound On</button>
+                <span id="scoreDisplay">Score 0</span>
+                <span id="roundDisplay">Round 1</span>
+                <span id="streakDisplay">🔥 0</span>
+                <span id="timer">0.0s</span>
+                <span class="spacer"></span>
+                <button id="muteBtn" class="small">🔊</button>
+                <button id="quitBtn" class="small">End ✕</button>
             </div>
 
-            <h2>Question: <span id="questionText">?</span></h2>
+            <div id="tag" class="tag"></div>
+            <div id="scenario" class="scenario"></div>
 
-            <div class="quote-input">
-                <label for="evInput">Your EV Estimate:</label>
-                <input type="number" id="evInput" />
-                <button onclick="submitAnswer()">💬 Submit Answer</button>
-                <button onclick="showHint()">💡 Hint</button>
+            <div id="hint" class="hint"></div>
+            <div class="hint-controls">
+                <button id="stepBtn" class="small">💡 Next step (H)</button>
+                <button id="allBtn" class="small">Show all steps (A)</button>
             </div>
 
-            <div id="result" class="result-box">Awaiting your answer...</div>
+            <div class="answer-row">
+                <span class="dollar">$</span>
+                <input id="answer" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="EV, e.g. -0.25" />
+                <button id="submitBtn" class="primary">Check ⏎</button>
+                <button id="skipBtn">Reveal (S)</button>
+            </div>
+
+            <div id="result" class="result-box">Type the EV and press Enter.</div>
+
+            <div id="afterBtns" class="after-btns" hidden>
+                <button id="nextBtn" class="primary">Next ▶ (Enter)</button>
+                <button id="sameBtn">🔁 Same type, new numbers (R)</button>
+            </div>
         </section>
 
+        <!-- ================= SUMMARY ================= -->
+        <section id="summary" hidden>
+            <h2>🏁 Session done</h2>
+            <div id="sumStats" class="sum-stats"></div>
+            <h3>Scenario types this session <span class="muted">(weakest first)</span></h3>
+            <table id="sumTable" class="sum-table"></table>
+            <div class="after-btns">
+                <button id="againBtn" class="primary">▶ Play again</button>
+                <button id="settingsBtn">⚙ Change settings</button>
+            </div>
+        </section>
+
+        <!-- ================= HOW IT WORKS ================= -->
         <section class="tutorial-box">
-            <h3>📘 How the Game Works</h3>
-            <p>
-                Each round gives you a quick EV math problem. For example:
-                "30% chance to win $10, 70% chance to lose $5"
-            </p>
-            <p>
-                Enter the expected value (EV) range you believe is correct. If you guess it right, you win
-                the round!
-            </p>
-            <p>
-                Try to be accurate and fast. Adjust the difficulty and number of rounds to challenge yourself.
-            </p>
+            <h3>📘 How EV works</h3>
+            <p><b>EV = (chance × prize) for every outcome, added up, minus what you pay to play.</b>
+                It's what you'd win or lose per play, on average, if you played many times. Positive = worth playing.</p>
+            <p class="muted">Prizes are what you receive. The cost is paid every time, win or lose. "Lose $6 more" means on top of the cost.
+                A coin side is 1/2, a die face is 1/6, a raffle ticket is 1/(tickets sold).</p>
+            <div class="legend">
+                <div><code>40% × 12 <span class="arr">→</span> 40 × 12 = 480 <span class="arr">→</span> <b class="chg">4</b><b class="mov">.</b><b class="chg">8</b> <span class="shift">⟵⟵</span></code> % = multiply, then move the point 2 left</div>
+                <div><code>3<s class="rm">00</s></code> red = zeros removed</div>
+                <div><code><b class="chg">4.8</b></code> yellow = the new number in this step</div>
+                <div><code><span class="lbl">pay</span></code> purple tag = what the step is for</div>
+            </div>
+            <p class="muted">Answers are checked <b>to the cent</b>. A miss opens all the steps and gives you one more try for half points.
+                The last step stays blurred until you answer (click it to peek).</p>
+            <p class="muted">Keys: <kbd>Enter</kbd> check / next · <kbd>H</kbd> next hint step · <kbd>A</kbd> all steps · <kbd>R</kbd> same type, new numbers · <kbd>S</kbd> reveal.
+                Type answers like <code>1.25</code>, <code>-0.4</code>, <code>$2.50</code> or <code>(0.25)</code> for a loss.</p>
         </section>
-
-        <script src="game.js"></script>
     </main>
+
+    <script src="ev.js"></script>
+    <script src="game.js"></script>
 </body>
 
 </html>
